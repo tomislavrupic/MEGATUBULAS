@@ -98,3 +98,9 @@ No QRNG service adapter or credentials are included. Seeded mode is a PRNG, neve
 ## Licensing
 
 Project source: AGPL-3.0-only, following the open-source route chosen for the Pixel Records plugin work. JUCE modules are used under their AGPLv3 option; see `LICENSE` and JUCE's `LICENSE.md` for bundled third-party notices. Binary redistribution includes the full corresponding-source ZIP and required notices alongside the platform downloads. Public release and GitHub Pages publication were authorized on 2026-10-07.
+
+## Notarized Mac plugin release — 27 October 2026
+
+AU/VST3 download: https://github.com/tomislavrupic/MEGATUBULAS/releases/download/notarized-2026-10-27/MEGATUBULAS-0.3.0-macOS-arm64-Notarized-2026-10-27.zip
+
+This release contains the signed, Apple-notarized plugin bundles with stapled tickets. Standalone apps are not part of this Mac plugin ZIP. Save your session, back up previous copies, install whole bundles and restart/rescan your DAW. Existing Windows downloads and artwork remain available.
