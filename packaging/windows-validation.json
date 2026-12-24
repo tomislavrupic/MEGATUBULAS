@@ -1,9 +1,9 @@
 {
-  "version": "0.3.0",
-  "run": "37634169207",
-  "sha256": "4326e486c9af9c17cac0949103d2246cc2ffa4aceff723bda74f00a1f8481308",
-  "pluginval": "1.0.4 strictness 5",
+  "commit": "b4409a92f3e4b49e7378460b44cb217feb312991",
   "platform": "Windows-x64",
-  "commit": "7c1f6b0899ab127567a1615ec3b09368f146cfbd",
-  "testsPassed": true
+  "sha256": "eaf1f5a2ecf977555a1e0145794ea798c3893ad421afb56ae37bc639327b04d7",
+  "testsPassed": true,
+  "version": "0.4.0",
+  "pluginval": "1.0.4 strictness 5",
+  "run": "51650758780"
 }

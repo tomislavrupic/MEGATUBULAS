@@ -5,13 +5,18 @@ const deck = document.querySelector(".listening-deck");
 const audioFiles = { dry: "bass-dry.wav", warm: "bass-warm65.wav", tense: "bass-tense85.wav", memory0: "bass-memory0.wav", memory100: "bass-memory100.wav", coupling0: "bass-coupling0.wav", coupling100: "bass-coupling100.wav", fmOff: "bass-fm-off.wav", fm1: "bass-fm-ratio1.wav", fm2: "bass-fm-ratio2.wav", fm3: "bass-fm-ratio3.wav" };
 let selectedAudio = "dry";
 let audioSwitch = 0;
+let resumeClassic = false;
+function pauseClassic() {
+  resumeClassic = false;
+  audio.pause();
+}
 document.querySelectorAll("[data-audio]").forEach(button => {
   button.addEventListener("click", () => {
     const key = button.dataset.audio;
     if (key === selectedAudio) return;
     selectedAudio = key;
     const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
-    const wasPlaying = !audio.paused;
+    resumeClassic = resumeClassic || !audio.paused;
     const generation = ++audioSwitch;
     document.querySelectorAll("[data-audio]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
     audio.pause();
@@ -21,7 +26,12 @@ document.querySelectorAll("[data-audio]").forEach(button => {
       if (generation !== audioSwitch) return;
       audio.currentTime = Math.min(position, Math.max(0, audio.duration - .01));
       audioStatus.textContent = "READY WHEN YOU ARE";
-      if (wasPlaying) audio.play().catch(() => { audioStatus.textContent = "PRESS PLAY TO LISTEN"; });
+      if (resumeClassic) {
+        resumeClassic = false;
+        audio.play().catch(() => {
+          if (generation === audioSwitch) audioStatus.textContent = "PRESS PLAY TO LISTEN";
+        });
+      }
     }, { once: true });
     audio.load();
   });
@@ -29,7 +39,7 @@ document.querySelectorAll("[data-audio]").forEach(button => {
 audio.addEventListener("play", () => { deck.classList.add("is-playing"); audioStatus.textContent = "LISTENING"; });
 audio.addEventListener("pause", () => { deck.classList.remove("is-playing"); audioStatus.textContent = "PAUSED"; });
 audio.addEventListener("ended", () => { deck.classList.remove("is-playing"); audioStatus.textContent = "AGAIN? YOUR CALL."; });
-audio.addEventListener("error", () => { deck.classList.remove("is-playing"); audioStatus.textContent = "AUDIO UNAVAILABLE — PLEASE RELOAD"; });
+audio.addEventListener("error", () => { resumeClassic = false; deck.classList.remove("is-playing"); audioStatus.textContent = "AUDIO UNAVAILABLE — PLEASE RELOAD"; });
 audio.addEventListener("timeupdate", () => {
   const ratio = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
   document.querySelector("#playhead").style.left = `${Math.min(100, ratio * 100)}%`;
@@ -50,7 +60,13 @@ document.querySelectorAll("[data-character]").forEach(button => {
 });
 
 const dialog = document.querySelector("#interface-dialog");
-document.querySelectorAll(".image-open").forEach(button => button.addEventListener("click", () => dialog.showModal()));
+document.querySelectorAll(".image-open").forEach(button => button.addEventListener("click", () => {
+  const shot = document.querySelector("#panel-shot");
+  const enlarged = dialog.querySelector("img");
+  enlarged.src = shot.src;
+  enlarged.alt = shot.alt;
+  dialog.showModal();
+}));
 document.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 
@@ -61,6 +77,7 @@ async function loadDownloads() {
     const response = await fetch("downloads.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("No release manifest");
     const manifest = await response.json();
+    if (manifest.version !== "0.4.0") return;
     for (const platform of ["mac", "windows", "source"]) {
       const entry = manifest.downloads?.[platform];
       if (!entry || entry.status !== "ready" || !entry.bytes || !/^[a-f0-9]{64}$/.test(entry.sha256)) continue;
@@ -75,10 +92,10 @@ async function loadDownloads() {
         const state = document.querySelector("#windows-state");
         state.textContent = "AVAILABLE";
         state.classList.remove("pending");
-        document.querySelector("#windows-explanation").textContent = "Native Windows x64 build. Numerical, processor-state and VST3 pluginval checks passed before packaging. This build is unsigned. Additional DAW compatibility remains a listening and host check.";
+        document.querySelector("#windows-explanation").textContent = "The Windows build is unsigned. It passed all nine test suites and VST3 pluginval at level 5. Back up your previous copy before installing.";
       }
       const info = document.querySelector(`#${platform}-file-info`);
-      if (info) info.textContent = `v${manifest.version} · ${(entry.bytes / 1048576).toFixed(1)} MB · ZIP`;
+      if (info) info.textContent = `v${manifest.version} · ${(entry.bytes / 1000000).toFixed(1)} MB · ZIP`;
     }
   } catch { /* Verified static download links remain usable without the manifest. */ }
 }

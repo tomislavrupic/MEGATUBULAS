@@ -1,23 +1,23 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "downloads": {
     "mac": {
       "status": "ready",
-      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/notarized-2026-10-27/MEGATUBULAS-0.3.0-macOS-arm64-Notarized-2026-10-27.zip",
-      "bytes": 82368304,
-      "sha256": "3a144598365fb60bd27c0bc8fc39c49b6e8ce6e9125df2d1f3f38dd0033ed8f6"
+      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/v0.4.0/MEGATUBULAS-0.4.0-macOS-arm64.zip",
+      "bytes": 138554300,
+      "sha256": "bc80f5629f6ec75b839546558039df99a412e7ca47e7bdf4517b19a0bb530fb7"
     },
     "source": {
       "status": "ready",
-      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/notarized-2026-10-27/MEGATUBULAS-0.3.0-Source-2026-10-27.zip",
-      "bytes": 49468234,
-      "sha256": "d0fe95fbf865ab884e75064f6cd48171ab75ea48f26b720c7b0187b4eeb50352"
+      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/v0.4.0/MEGATUBULAS-0.4.0-source.zip",
+      "bytes": 69205615,
+      "sha256": "1f8fd34b00e5625811dbdfbf67ed9e1301593231108b94dfaf171aac7a815299"
     },
     "windows": {
       "status": "ready",
-      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/v0.3.0/MEGATUBULAS-0.3.0-Windows-x64.zip",
-      "bytes": 79026697,
-      "sha256": "4326e486c9af9c17cac0949103d2246cc2ffa4aceff723bda74f00a1f8481308"
+      "url": "https://github.com/tomislavrupic/MEGATUBULAS/releases/download/v0.4.0/MEGATUBULAS-0.4.0-Windows-x64.zip",
+      "bytes": 87952010,
+      "sha256": "eaf1f5a2ecf977555a1e0145794ea798c3893ad421afb56ae37bc639327b04d7"
     }
   }
 }

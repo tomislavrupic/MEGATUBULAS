@@ -49,7 +49,7 @@ for platform, item in manifest["downloads"].items():
     html = re.sub(rf'(<p[^>]*id="{platform}-file-info"[^>]*>).*?(</p>)', lambda m: m[1]+info+m[2], html, flags=re.S)
 if manifest["downloads"]["windows"]["status"] == "ready":
     html = html.replace('class="release-state pending" id="windows-state">BUILD PENDING', 'class="release-state" id="windows-state">AVAILABLE')
-    html = html.replace('The Windows source target and build workflow are prepared. A downloadable Windows binary has not yet been built and checked.', 'Native Windows x64 build. Numerical, processor-state and VST3 pluginval checks passed before packaging. This build is unsigned. Additional DAW compatibility remains a listening and host check.')
+    html = html.replace('The Windows source target and build workflow are prepared. A downloadable Windows binary has not yet been built and checked.', 'The Windows build is unsigned. It passed all nine test suites and VST3 pluginval at level 5. Back up your previous copy before installing.')
     html = html.replace('Once available, unzip', 'Unzip').replace('AU and VST3 validated on this Apple Silicon Mac.', 'Mac AU/VST3 and Windows x64 VST3 passed native validation.')
 html = html.replace('content="assets/megatubulas-banner.png"', f'content="{page}assets/megatubulas-banner.png"')
 if 'rel="canonical"' not in html:
