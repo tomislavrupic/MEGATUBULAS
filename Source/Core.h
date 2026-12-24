@@ -14,6 +14,8 @@ struct Parameters {
  std::array<double,4> eq{}; double variation=0; int mode=0;
  bool freeze=false, bypass=false, ablate=false;
  double fmAmount=0,fmDepth=66;int fmRatio=0;
+ bool khan=false,khanValves=true;
+ double khanTone=50,khanHeat=45,khanBeyond=0;
 };
 struct EntropyConfig {
  enum Kind { seeded, imported, replay }; int kind=seeded;

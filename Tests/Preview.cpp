@@ -1,6 +1,7 @@
 #include "../Source/Editor.h"
 #include <fstream>
 #include <iostream>
+#include "KhanFilm.h"
 class PreviewApp:public juce::JUCEApplication,private juce::Timer {
  std::unique_ptr<MicroProcessor> processor;std::unique_ptr<MicroEditor> editor;
  juce::File folder;bool audit=false,layout=false;int frame=0;double phase=0;std::vector<double> brightness;
@@ -20,8 +21,23 @@ class PreviewApp:public juce::JUCEApplication,private juce::Timer {
 public:
  const juce::String getApplicationName() override{return "MicroPreview";}const juce::String getApplicationVersion() override{return "0.2";}
  void initialise(const juce::String& args) override {
-  audit=args.startsWith("--audit ");layout=args.startsWith("--layout ");const auto path=(audit?args.substring(8):layout?args.substring(9):args).unquoted();folder=path.isEmpty()?juce::File::getCurrentWorkingDirectory().getChildFile("Artwork/Layers"):juce::File(path);folder.createDirectory();
+  if(args.startsWith("--film ")){
+   const auto dir=juce::File(args.substring(7).unquoted());
+   auto film=std::make_unique<KhanFilm>();setApplicationReturnValue(film->render(dir)?0:1);quit();return;
+  }
+  audit=args.startsWith("--audit ");layout=args.startsWith("--layout ");const auto path=(args.startsWith("--khan ")?args.substring(7):audit?args.substring(8):layout?args.substring(9):args).unquoted();folder=path.isEmpty()?juce::File::getCurrentWorkingDirectory().getChildFile("Artwork/Layers"):juce::File(path);folder.createDirectory();
   processor=std::make_unique<MicroProcessor>();processor->prepareToPlay(48000,127);if(layout){auto* a=processor->state.getParameter("fmAmount");a->setValueNotifyingHost(.8f);auto* drive=processor->state.getParameter("drive");drive->setValueNotifyingHost(.85f);}
+  if(args.startsWith("--khan ")){
+   folder=juce::File(args.substring(7).unquoted());folder.createDirectory();
+   processor->setCurrentProgram(7);
+   for(int n=0;n<400;++n)signal(.54f,127);
+   editor=std::make_unique<MicroEditor>(*processor);
+   juce::Timer::callAfterDelay(240,[this]{
+    for(int width:{960,1320,1800}){editor->setSize(width,width*2/3);saveImage(editor->createComponentSnapshot(editor->getLocalBounds()),"Khan-"+juce::String(width)+".png");}
+    for(auto* child:editor->getChildren())if(auto* button=dynamic_cast<juce::TextButton*>(child);button&&button->getButtonText()=="ADVANCED")button->onClick();
+    editor->setSize(1320,1230);saveImage(editor->createComponentSnapshot(editor->getLocalBounds()),"Khan-expanded.png");quit();
+   });return;
+  }
   if(!audit)for(int n=0;n<500;++n)signal(.5f,127);
   editor=std::make_unique<MicroEditor>(*processor);
   if(audit){brightness.reserve(180);startTimerHz(30);}else juce::Timer::callAfterDelay(500,[this]{editor->exportLayers(folder);if(layout){

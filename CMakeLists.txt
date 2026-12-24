@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MEGATUBULAS VERSION 0.3.0 LANGUAGES C CXX)
+project(MEGATUBULAS VERSION 0.4.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -15,14 +15,16 @@ if(APPLE)
  list(APPEND formats AU)
 endif()
 juce_add_plugin(Megatubulas COMPANY_NAME "Pixel Records" BUNDLE_ID com.pixelrecords.megatubulas
+ MICROPHONE_PERMISSION_ENABLED TRUE
+ MICROPHONE_PERMISSION_TEXT "MEGATUBULAS processes audio from your selected input device."
  PLUGIN_MANUFACTURER_CODE PxRc PLUGIN_CODE Mctb FORMATS ${formats}
  PRODUCT_NAME MEGATUBULAS IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
  IS_MIDI_EFFECT FALSE EDITOR_WANTS_KEYBOARD_FOCUS TRUE COPY_PLUGIN_AFTER_BUILD FALSE
  VST3_CATEGORIES Fx Distortion AU_MAIN_TYPE kAudioUnitType_Effect)
 file(GLOB MICRO_FRAMES CONFIGURE_DEPENDS "Artwork/Animation/v2/*.png")
-juce_add_binary_data(MicroArt SOURCES ${MICRO_FRAMES} Artwork/AI/frame-background-v030.png Artwork/AI/lattice-strip-v2.png)
+juce_add_binary_data(MicroArt SOURCES ${MICRO_FRAMES} Artwork/AI/frame-background-v030.png Artwork/AI/lattice-strip-v2.png Artwork/AI/khan-valve.png Artwork/AI/khan-frame.png)
 target_link_libraries(Megatubulas PRIVATE MicroArt)
-target_sources(Megatubulas PRIVATE Source/Processor.cpp Source/Editor.cpp)
+target_sources(Megatubulas PRIVATE Source/Processor.cpp Source/Editor.cpp Source/KhanPanel.cpp)
 target_compile_definitions(Megatubulas PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Megatubulas PUBLIC juce::juce_audio_utils juce::juce_dsp PRIVATE juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 juce_add_console_app(MicroTests PRODUCT_NAME MicroTests)
@@ -57,3 +59,14 @@ target_sources(MicroFMPerformance PRIVATE Tests/FMPerformance.cpp)
 target_include_directories(MicroFMPerformance PRIVATE Source)
 target_compile_definitions(MicroFMPerformance PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(MicroFMPerformance PRIVATE juce::juce_dsp)
+
+foreach(target KhanTriodeTests KhanPedalTests KhanResponse)
+ add_executable(${target} Tests/${target}.cpp)
+ target_include_directories(${target} PRIVATE Source)
+ add_test(NAME ${target} COMMAND ${target})
+endforeach()
+if(Python3_FOUND)
+ add_test(NAME triode_reference COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/triode_reference.py")
+ add_executable(KhanTransient Tests/KhanTransient.cpp)
+ add_test(NAME triode_transient COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Tests/triode_transient.py" "$<TARGET_FILE:KhanTransient>")
+endif()

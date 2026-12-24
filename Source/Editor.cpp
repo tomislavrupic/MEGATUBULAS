@@ -8,8 +8,15 @@ void text(juce::Graphics& g,juce::String s,juce::Rectangle<float> r,float size,j
 }
 MetalLook::MetalLook(){setColour(juce::Slider::textBoxTextColourId,cream);setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);setColour(juce::Slider::textBoxBackgroundColourId,juce::Colours::transparentBlack);setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff19191b));setColour(juce::ComboBox::textColourId,cream);setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff625a50));setColour(juce::TextButton::buttonColourId,juce::Colour(0xff1e1f22));setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff49305e));setColour(juce::TextButton::textColourOffId,cream);setColour(juce::TextButton::textColourOnId,cream);}
 void MetalLook::drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float position,float start,float end,juce::Slider& s){
+ const bool jade=bool(s.getProperties().getWithDefault("jade",false));
  const float cx=float(x)+float(w)*.5f,cy=float(y)+float(h)*.5f;
  const float r=(float(std::min(w,h))-32.f)*.5f;
+ if(jade){
+  const auto light=s.findColour(juce::Slider::rotarySliderFillColourId);
+  juce::Path arc;arc.addCentredArc(cx,cy,r+7,r+7,0,start,start+position*(end-start),true);
+  g.setColour(light.withAlpha(.22f));g.strokePath(arc,juce::PathStrokeType(6.f));
+  g.setColour(light);g.strokePath(arc,juce::PathStrokeType(2.f));
+ }
  const float angle=start+position*(end-start);
  const auto colour=s.findColour(juce::Slider::rotarySliderFillColourId);
  auto point=[&](float a,float radius){return juce::Point<float>(cx+std::sin(a)*radius,cy-std::cos(a)*radius);};
@@ -38,7 +45,7 @@ void MetalLook::drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float
  // Smaller aluminium insert, with a beveled rim and fine circular machining.
  const float cap=r*.61f;g.setColour(juce::Colours::black);g.fillEllipse(cx-cap-2,cy-cap-2,2*cap+4,2*cap+4);
  g.setGradientFill(juce::ColourGradient(juce::Colour(0xffeee7d6),cx-cap,cy-cap,juce::Colour(0xff504f4c),cx+cap,cy+cap,false));g.fillEllipse(cx-cap,cy-cap,2*cap,2*cap);
- const float face=cap-2.5f;g.setGradientFill(juce::ColourGradient(juce::Colour(0xffceccc4),cx-face*.75f,cy-face,juce::Colour(0xff6f706e),cx+face*.8f,cy+face,false));g.fillEllipse(cx-face,cy-face,2*face,2*face);
+ const float face=cap-2.5f;g.setGradientFill(juce::ColourGradient(juce::Colour(jade?0xffffe9ab:0xffceccc4),cx-face*.75f,cy-face,juce::Colour(jade?0xff825229:0xff6f706e),cx+face*.8f,cy+face,false));g.fillEllipse(cx-face,cy-face,2*face,2*face);
  for(int i=2;i<24;++i){const float rr=face*float(i)/24.f;g.setColour((i%2?juce::Colours::white:juce::Colours::black).withAlpha(.045f));g.drawEllipse(cx-rr,cy-rr,2*rr,2*rr,.5f);}
  g.setColour(juce::Colours::white.withAlpha(.24f));g.drawEllipse(cx-face,cy-face,2*face,2*face,.7f);
  // Ivory index stays readable on the black shoulder at every value.
@@ -121,19 +128,42 @@ void Lattice::paint(juce::Graphics& g){drawArtwork(g);drawLayer(g,0,true);}
 MicroEditor::MicroEditor(MicroProcessor& p):AudioProcessorEditor(p),processor(p),lattice(p){
  setLookAndFeel(&look);setResizable(true,true);setResizeLimits(960,640,1800,1200);getConstrainer()->setFixedAspectRatio(1.5);setSize(1320,880);
  texture=juce::ImageCache::getFromMemory(BinaryData::framebackgroundv030_png,BinaryData::framebackgroundv030_pngSize);
+ khanFrame=juce::ImageCache::getFromMemory(BinaryData::khanframe_png,BinaryData::khanframe_pngSize);
+ tubeArt=juce::ImageCache::getFromMemory(BinaryData::khanvalve_png,BinaryData::khanvalve_pngSize).rescaled(400,600,juce::Graphics::highResamplingQuality);
  addAndMakeVisible(lattice);
- const char* ids[]={"drive","memory","coupling","blend","output","low","lowMid","highMid","high","variation","input","wetLevel","fmAmount","fmDepth"};
- const char* names[]={"DRIVE","MEMORY","COUPLING","BLEND","OUTPUT","LOW 100 Hz","LOW MID 500 Hz","HIGH MID 1.5 kHz","HIGH 5 kHz","VARIATION","INPUT TRIM","WET LEVEL","FM","FM DEPTH"};
- const char* hints[]={"Three nonlinear stages. Small-signal gain calibrated; increasing drive compresses peaks.","Fast attack with 12 ms to 2.4 seconds release. Higher Memory deepens sag and lets notes recover more slowly; also slows visual movement.","Earlier stages push the next: bass-focused feed-forward, stronger drive interaction and asymmetry. Higher Coupling adds weight and harmonic texture.","Latency-aligned dry/wet mix. Conversion filters still affect phase.","Output trim. No hidden limiter; red output meter means over 0 dBFS.","Low shelf, nominal 100 Hz.","Bell EQ, nominal 500 Hz, Q 0.707.","Bell EQ, nominal 1.5 kHz, Q 0.707.","High shelf, nominal 5 kHz.","0: deterministic base voice. Higher: constrained stochastic candidate selection, with faster organic visual movement.","Trim applied before analysis and to both paths.","Level of the distorted path only, before the Blend. Output trims the final mix.","Experimental harmonic FM. Adds note-following texture before saturation. Single bass notes, 25-400 Hz; zero is off.","FM modulation depth. Zero silences the entire FM layer; higher values add more harmonics."};
- for(size_t i=0;i<knobs.size();++i){auto& k=knobs[i];addAndMakeVisible(k);k.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);k.setTextBoxStyle(juce::Slider::TextBoxBelow,false,90,22);k.setColour(juce::Slider::rotarySliderFillColourId,i==0||i==4?amber:i==1||i==3||i==10?cyan:violet);k.setTooltip(hints[i]);k.setTitle(names[i]);if(i==0||i==1||i==12)k.setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(0xe608090b));k.setWantsKeyboardFocus(true);auto* param=p.state.getParameter(ids[i]);k.setDoubleClickReturnValue(true,param->convertFrom0to1(param->getDefaultValue()));k.setTextValueSuffix(i==4||i>=5&&i<=8||i==10||i==11?" dB":" %");sliders.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,ids[i],k));auto& l=labels[i];addAndMakeVisible(l);l.setText(names[i],juce::dontSendNotification);l.setFont(font(i<5||i==12?14.f:11.f,true));if(i==0||i==1||i==12)l.setColour(juce::Label::backgroundColourId,juce::Colour(0xe608090b));l.setColour(juce::Label::textColourId,cream);l.setJustificationType(juce::Justification::centred);}
+ const char* ids[]={"drive","memory","coupling","blend","output","low","lowMid","highMid","high","variation","input","wetLevel","fmAmount","fmDepth","khanTone","khanHeat","khanBeyond"};
+ const char* names[]={"DRIVE","MEMORY","COUPLING","BLEND","OUTPUT","LOW 100 Hz","LOW MID 500 Hz","HIGH MID 1.5 kHz","HIGH 5 kHz","VARIATION","INPUT TRIM","WET LEVEL","FM","FM DEPTH","TONE","HEAT","BEYOND"};
+ const char* hints[]={"Three nonlinear stages. Small-signal gain calibrated; increasing drive compresses peaks.","Fast attack with 12 ms to 2.4 seconds release. Higher Memory deepens sag and lets notes recover more slowly; also slows visual movement.","Earlier stages push the next: bass-focused feed-forward, stronger drive interaction and asymmetry. Higher Coupling adds weight and harmonic texture.","Latency-aligned dry/wet mix. Conversion filters still affect phase.","Output trim. No hidden limiter; red output meter means over 0 dBFS.","Low shelf, nominal 100 Hz.","Bell EQ, nominal 500 Hz, Q 0.707.","Bell EQ, nominal 1.5 kHz, Q 0.707.","High shelf, nominal 5 kHz.","0: deterministic base voice. Higher: constrained stochastic candidate selection, with faster organic visual movement.","Trim applied before analysis and to both paths.","Level of the distorted path only, before the Blend. Output trims the final mix.","Experimental harmonic FM. Adds note-following texture before saturation. Single bass notes, 25-400 Hz; zero is off.","FM modulation depth. Zero silences the entire FM layer; higher values add more harmonics.",
+  "Sweep the pedal tone network from a smooth roll-off to a bright bite.",
+  "Push the first grid harder and pass more of its plate swing to the second stage.",
+  "Mix in even-order distortion from a second, reversed drive through an independent copy of V2. Zero keeps just the physical pair."};
+ for(size_t i=0;i<knobs.size();++i){auto& k=knobs[i];addAndMakeVisible(k);k.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);k.setTextBoxStyle(juce::Slider::TextBoxBelow,false,90,22);k.setColour(juce::Slider::rotarySliderFillColourId,i==0||i==4?amber:i==1||i==3||i==10?cyan:violet);k.setTooltip(hints[i]);k.setTitle(names[i]);if(i==0||i==1||i==12)k.setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(0xe608090b));k.setWantsKeyboardFocus(true);auto* param=p.state.getParameter(ids[i]);k.setDoubleClickReturnValue(true,param->convertFrom0to1(param->getDefaultValue()));k.setTextValueSuffix(i==4||i>=5&&i<=8||i==10||i==11?" dB":" %");sliders.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.state,ids[i],k));
+  k.textFromValueFunction=[](double v){return juce::String(std::abs(v)<.005?0.:v,2);};
+  k.updateText();
+  auto& l=labels[i];addAndMakeVisible(l);l.setText(names[i],juce::dontSendNotification);l.setFont(font(i<5||i==12?14.f:11.f,true));if(i==0||i==1||i==12)l.setColour(juce::Label::backgroundColourId,juce::Colour(0xe608090b));l.setColour(juce::Label::textColourId,cream);l.setJustificationType(juce::Justification::centred);}
  preLow.addItemList({"BASS: TIGHT","BASS: FLAT","BASS: FULL"},1);preHigh.addItemList({"TREBLE: SOFT","TREBLE: FLAT","TREBLE: BRIGHT"},1);
  preLowLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"preLow",preLow);preHighLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"preHigh",preHigh);
- mode.addItemList({"WARM","TENSE","OPEN"},1);quality.addItemList({"4x FIR","8x FIR"},1);preset.addItemList({"Bass Foundation","Synth Amber","Drum Tension","Gentle Mix Colour","Fractal Motion"},1);preset.setText("STARTING POINTS",juce::dontSendNotification);preset.onChange=[this]{if(preset.getSelectedItemIndex()>=0)processor.setCurrentProgram(preset.getSelectedItemIndex());};
- modeLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"mode",mode);qualityLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"quality",quality);
+ mode.addItemList({"WARM","TENSE","OPEN"},1);quality.addItemList({"4x FIR","8x FIR","16x FIR"},1);for(int i=0;i<p.getNumPrograms();++i)preset.addItem(p.getProgramName(i),i+1);preset.setText("STARTING POINTS",juce::dontSendNotification);preset.onChange=[this]{if(preset.getSelectedItemIndex()>=0)processor.setCurrentProgram(preset.getSelectedItemIndex());};
+ modeLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"mode",mode);quality.onChange=[this]{
+  const auto id=quality.getSelectedId();if(id<1)return;
+  auto send=[this](const char* name,bool enabled){auto* param=processor.state.getParameter(name);
+   param->beginChangeGesture();param->setValueNotifyingHost(enabled?1.f:0.f);param->endChangeGesture();};
+  if(id!=3)send("quality",id==2);
+  send("master16",id==3);
+ };
  fmRatio.addItemList({"1x","2x","3x"},1);fmRatio.setTitle("FM Ratio");fmRatio.setTooltip("Integer harmonic modulation ratio: 1, 2 or 3 times the detected bass frequency.");fmRatioLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"fmRatio",fmRatio);
  for(auto* c:{&mode,&quality,&preset,&source,&preLow,&preHigh,&fmRatio}){addAndMakeVisible(c);c->setWantsKeyboardFocus(true);}
  source.addItemList({"Seeded PRNG","Imported entropy","Saved sequence"},1);source.setSelectedId(p.entropyConfig().kind+1,juce::dontSendNotification);source.onChange=[this]{auto c=processor.entropyConfig();c.kind=source.getSelectedId()-1;if(!processor.setEntropy(c)){detail.setText("Import a non-empty sequence first (or queue busy).",juce::dontSendNotification);source.setSelectedId(processor.entropyConfig().kind+1,juce::dontSendNotification);}};
  for(auto* b:{&freeze,&bypass,&match,&explore,&resetButton,&advanced,&importButton,&seedButton}){addAndMakeVisible(b);b->setWantsKeyboardFocus(true);}
+ for(auto* b:{&khanSwitch,&valves}){
+  addAndMakeVisible(b);b->setWantsKeyboardFocus(true);b->setClickingTogglesState(true);
+  b->setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff12513c));
+ }
+ khanSwitch.setColour(juce::TextButton::buttonColourId,juce::Colour(0xff10503c));
+ khanSwitch.setTooltip("Switch between the classic lattice and Gain-ghis Khan. Changes both the instrument and its sound.");
+ valves.setTooltip("Compare the diode pedal on its own with the same pedal driving two 12AX7 sections.");
+ buttons.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"khan",khanSwitch));
+ buttons.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"khanValves",valves));
  freeze.setClickingTogglesState(true);bypass.setClickingTogglesState(true);
  buttons.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"freeze",freeze));buttons.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass));
  for(auto* b:{&motion,&ablate})addAndMakeVisible(b);
@@ -143,18 +173,29 @@ MicroEditor::MicroEditor(MicroProcessor& p):AudioProcessorEditor(p),processor(p)
  addAndMakeVisible(seed);seed.setText(juce::String(p.entropyConfig().seed));seed.setInputRestrictions(10,"0123456789");seedButton.onClick=[this]{auto n=seed.getText().getLargeIntValue();if(n>=0&&n<=4294967295LL){auto c=processor.entropyConfig();c.seed=uint32_t(n);if(!processor.setEntropy(c))detail.setText("Configuration queue busy",juce::dontSendNotification);}};
  for(auto* l:{&status,&detail,&fmStatus,&fmHelp}){addAndMakeVisible(l);l->setColour(juce::Label::textColourId,cream.withAlpha(.8f));l->setFont(font(11));}
  fmStatus.setJustificationType(juce::Justification::centred);fmHelp.setText("EXPERIMENTAL HARMONIC FM\nSingle bass notes / 25-400 Hz\nAmount adds texture. Depth adds harmonics.\nTracking is causal: allow time for low notes to lock.",juce::dontSendNotification);fmHelp.setFont(font(14));
+ for(size_t i=14;i<knobs.size();++i){knobs[i].setVisible(false);labels[i].setVisible(false);}
+ valves.setVisible(false);
  startTimerHz(30);timerCallback();resized();
 }
 MicroEditor::~MicroEditor(){stopTimer();setLookAndFeel(nullptr);}
 void MicroEditor::doImport(){chooser=std::make_unique<juce::FileChooser>("Import bounded entropy JSON",juce::File{},"*.json");chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe=juce::Component::SafePointer<MicroEditor>(this)](const juce::FileChooser& fc){if(!safe)return;auto file=fc.getResult();if(!file.existsAsFile())return;juce::String error;if(file.getSize()>65536||!safe->processor.importEntropy(file.loadFileAsString(),error))safe->detail.setText(error.isEmpty()?"File exceeds 64 KiB":error,juce::dontSendNotification);else{safe->source.setSelectedId(safe->processor.entropyConfig().kind+1,juce::dontSendNotification);safe->detail.setText("Imported. Provenance supplied by file, not independently verified.",juce::dontSendNotification);}});}
-void MicroEditor::timerCallback(){lattice.tick();
+void MicroEditor::timerCallback(){
+ syncKhan();
+ if(!khanActive)lattice.tick();
  double now=juce::Time::getMillisecondCounterHiRes(),dt=lastVisualTick>0?std::clamp((now-lastVisualTick)*.001,0.,.25):1./30;lastVisualTick=now;
  const float drive=processor.state.getRawParameterValue("drive")->load()/100;
  const float level=juce::jlimit(0.f,1.f,(20.f*std::log10(std::max(processor.inMeter.load(),1.e-9f))+50.f)/44.f);
  const float heat=level*std::pow(drive,.8f);ventLight+=float(1-std::exp(-dt/(heat>ventLight?.065:.65)))*(heat-ventLight);
  if(processor.state.getRawParameterValue("motion")->load()>.5f)ventTime+=float(dt*.35);
-auto c=processor.entropyConfig();juce::String s=c.kind==0?"SEEDED PRNG / NOT QUANTUM":c.kind==1?"IMPORTED / PROVENANCE UNVERIFIED":"SAVED SEQUENCE";s+="  /  VOICE "+juce::String(processor.selection.load()+1);if(processor.entropyExhausted.load())s+="  /  EXHAUSTED / HOLD";int desired=processor.state.getRawParameterValue("quality")->load()>.5f?8:4;if(desired!=processor.activeQuality.load())s+="  /  QUALITY PENDING RESTART";if(processor.matchState.load()==1)s+="  /  MEASURING RMS";if(processor.matchState.load()==2)s+="  /  MATCH "+juce::String(processor.matchDb.load(),1)+" dB HELD";if(processor.matchState.load()==3)s+="  /  SILENT MATCH / UNCHANGED";status.setText("v"+juce::String(JucePlugin_VersionString)+" EXPERIMENTAL / "+s,juce::dontSendNotification);int tracking=processor.fmTrackingState.load();juce::String trackingText=juce::StringArray{"OFF","LISTENING","LOCKED","RELEASING"}[std::clamp(tracking,0,3)];if(tracking==2){double hz=processor.fmHz.load();if(hz>0){int note=int(std::lround(69+12*std::log2(hz/440)));trackingText+=" / "+juce::String(hz,1)+" Hz / "+juce::MidiMessage::getMidiNoteName(note,true,true,4);}}fmStatus.setText(trackingText,juce::dontSendNotification);fmStatus.setColour(juce::Label::textColourId,tracking==2?cyan:cream.withAlpha(.7f));repaint();}
+auto c=processor.entropyConfig();juce::String s=c.kind==0?"SEEDED PRNG / NOT QUANTUM":c.kind==1?"IMPORTED / PROVENANCE UNVERIFIED":"SAVED SEQUENCE";s+="  /  VOICE "+juce::String(processor.selection.load()+1);if(processor.entropyExhausted.load())s+="  /  EXHAUSTED / HOLD";
+ if(khanActive)s=previousValves?(processor.state.getRawParameterValue("khanBeyond")->load()>.001f?"DIODES  +  12AX7 PAIR  +  BEYOND":"DIODES  +  12AX7 PAIR"):"DIODE PEDAL ONLY";
+ int desired=processor.state.getRawParameterValue("master16")->load()>.5f?16:processor.state.getRawParameterValue("quality")->load()>.5f?8:4;
+ const int choice=desired==16?3:desired==8?2:1;
+ if(quality.getSelectedId()!=choice&&!quality.isPopupActive())quality.setSelectedId(choice,juce::dontSendNotification);
+ if(desired!=processor.activeQuality.load())s+="  /  QUALITY PENDING RESTART";if(processor.matchState.load()==1)s+="  /  MEASURING RMS";if(processor.matchState.load()==2)s+="  /  MATCH "+juce::String(processor.matchDb.load(),1)+" dB HELD";if(processor.matchState.load()==3)s+="  /  SILENT MATCH / UNCHANGED";status.setText("v"+juce::String(JucePlugin_VersionString)+" EXPERIMENTAL / "+s,juce::dontSendNotification);int tracking=processor.fmTrackingState.load();juce::String trackingText=juce::StringArray{"OFF","LISTENING","LOCKED","RELEASING"}[std::clamp(tracking,0,3)];if(tracking==2){double hz=processor.fmHz.load();if(hz>0){int note=int(std::lround(69+12*std::log2(hz/440)));trackingText+=" / "+juce::String(hz,1)+" Hz / "+juce::MidiMessage::getMidiNoteName(note,true,true,4);}}fmStatus.setText(trackingText,juce::dontSendNotification);fmStatus.setColour(juce::Label::textColourId,tracking==2?cyan:cream.withAlpha(.7f));repaint();}
 void MicroEditor::resized(){float sx=std::min(getWidth()/1320.f,getHeight()/(expanded?1230.f:880.f)),sy=sx,ox=(getWidth()-1320*sx)*.5f,oy=(getHeight()-(expanded?1230.f:880.f)*sy)*.5f;auto bounds=[sx,sy,ox,oy](juce::Component& c,float x,float y,float w,float h){c.setBounds(juce::Rectangle<float>(ox+x*sx,oy+y*sy,w*sx,h*sy).toNearestInt());};
+ if(khanActive){layoutKhan();return;}
+ bounds(khanSwitch,1020,597,200,27);
  // Three controls sit in the corresponding lattice structures, above the animation.
  bounds(lattice,245,302,830,272);
  for(int i=2;i<5;++i){float x=350.f+float(i-2)*310.f;bounds(knobs[size_t(i)],x-82.5f,96,165,170);bounds(labels[size_t(i)],x-100,265,200,24);}
@@ -162,7 +203,7 @@ void MicroEditor::resized(){float sx=std::min(getWidth()/1320.f,getHeight()/(exp
  bounds(knobs[0],570,341,180,190);bounds(labels[0],560,535,200,24);
  bounds(knobs[12],860,355,150,175);bounds(labels[12],845,535,90,24);bounds(fmRatio,940,535,100,24);bounds(fmStatus,820,558,230,18);
  for(int i=5;i<10;++i){float x=i==9?850.f:140.f+(i-5)*175.f;bounds(knobs[size_t(i)],x-60,605,120,110);bounds(labels[size_t(i)],x-82,718,164,20);}
- bounds(mode,1020,628,200,34);bounds(preset,985,687,260,30);
+ bounds(mode,1020,633,200,34);bounds(preset,990,681,260,30);
  bounds(quality,445,770,110,32);bounds(match,575,770,120,32);bounds(bypass,715,770,120,32);bounds(freeze,855,770,110,32);bounds(explore,985,770,110,32);bounds(resetButton,1115,770,105,32);
  bounds(status,80,820,1000,20);bounds(advanced,1050,816,200,24);
  bool visible=expanded;for(auto* c:std::array<juce::Component*,16>{&knobs[10],&labels[10],&knobs[11],&labels[11],&preLow,&preHigh,&source,&seed,&seedButton,&importButton,&motion,&ablate,&detail,&knobs[13],&labels[13],&fmHelp})c->setVisible(visible);
@@ -170,6 +211,7 @@ void MicroEditor::resized(){float sx=std::min(getWidth()/1320.f,getHeight()/(exp
  bounds(knobs[13],95,1075,135,110);bounds(labels[13],75,1190,175,20);bounds(fmHelp,585,1070,620,125);
 }
 void MicroEditor::drawFrame(juce::Graphics& g){float h=expanded?1230.f:880.f;
+ if(khanActive){drawKhan(g);return;}
  // One 3:2 plate, one uniform scale: never stretch individual material strips.
  g.drawImage(texture,{0.f,0.f,1320.f,880.f},juce::RectanglePlacement::centred);
  if(expanded){g.setColour(juce::Colour(0xff17191b));g.fillRect(25.f,880.f,1270.f,h-890);g.setColour(cream.withAlpha(.3f));g.drawRect(25.f,880.f,1270.f,h-890);}

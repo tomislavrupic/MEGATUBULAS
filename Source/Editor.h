@@ -17,12 +17,16 @@ public:
 };
 class MicroEditor final:public juce::AudioProcessorEditor,private juce::Timer {
  MicroProcessor& processor;MetalLook look;Lattice lattice;
- std::array<juce::Slider,14> knobs;std::array<juce::Label,14> labels;
+ std::array<juce::Slider,17> knobs;std::array<juce::Label,17> labels;
  std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliders;
  juce::ComboBox mode,quality,preset,source,preLow,preHigh,fmRatio;
- std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeLink,qualityLink,preLowLink,preHighLink,fmRatioLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeLink,preLowLink,preHighLink,fmRatioLink;
  juce::TextButton freeze{"FREEZE"},bypass{"BYPASS"},match{"MATCH 2s"},explore{"EXPLORE"},resetButton{"RESET"},advanced{"ENTROPY / ADVANCED"},importButton{"IMPORT JSON"},seedButton{"APPLY SEED"};
  juce::ToggleButton motion{"Animate lattice"},ablate{"Ablation: disable memory + coupling"};
+ juce::TextButton khanSwitch{"GAIN-GHIS KHAN"},valves{"12AX7 PAIR"};
+ juce::Image khanFrame,tubeArt;bool khanActive=false,previousValves=true;
+ std::array<float,2> plateDisplay{},gridDisplay{};
+ void drawKhan(juce::Graphics&);void syncKhan();void layoutKhan();
  std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttons;
  juce::TextEditor seed;juce::Label status,detail,fmStatus,fmHelp;juce::TooltipWindow tips{this,600};
  std::unique_ptr<juce::FileChooser> chooser;bool expanded=false;juce::Image texture;float ventLight=0,ventTime=0;double lastVisualTick=0;
@@ -31,5 +35,6 @@ public:
  explicit MicroEditor(MicroProcessor&);~MicroEditor() override;
  void paint(juce::Graphics&) override;void resized() override;
  void exportLayers(const juce::File&);
+ friend class KhanFilm;
  juce::Image captureLattice(){return lattice.createComponentSnapshot(lattice.getLocalBounds(),true,1);}
 };

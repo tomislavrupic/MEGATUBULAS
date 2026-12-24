@@ -2,6 +2,7 @@
 #include "Core.h"
 #include "PitchTracker.h"
 #include "HarmonicFM.h"
+#include "Khan.h"
 #include <juce_dsp/juce_dsp.h>
 namespace micro {
 class Pipeline {
@@ -20,20 +21,21 @@ class Pipeline {
  PitchEstimate lastPitch{};FMControl previousFM{};bool tracking=false;
 public:
  Engine engine;
+ Khan khan;
  float inputPeak=0,outputPeak=0;double heldMatchDb=0;int matchStatus=0;
  void prepare(double rate,int maximum,int ch,int factor) {
   fs=rate;channels=ch;capacity=std::max(1,maximum);quality=factor;
-  oversampler=std::make_unique<juce::dsp::Oversampling<float>>(size_t(ch),factor==8?3:2,juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,true,true);
+  oversampler=std::make_unique<juce::dsp::Oversampling<float>>(size_t(ch),factor==16?4:factor==8?3:2,juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,true,true);
   oversampler->initProcessing(size_t(capacity));latency=int(std::lround(oversampler->getLatencyInSamples()));
   jassert(latency<int(delay[0].size()));wet.setSize(ch,capacity);dryBuffer.setSize(ch,capacity);smoothing=std::exp(-1/(.02*rate));
   fmTimeline.resize(size_t(capacity));tracker.prepare(rate,ch);fm.prepare(rate*factor);
-  engine.prepare(rate*factor);reset();
+  engine.prepare(rate*factor);khan.prepare(rate*factor);reset();
  }
  void configure(const EntropyConfig& c) noexcept {savedMatchOffset=c.matchOffset;engine.configure(c);reset();}
  void set(const Parameters& value) noexcept {p=value;engine.set(p);fm.set(p.fmAmount,p.fmDepth,std::clamp(p.fmRatio,0,2)+1);}
  void reset() noexcept {
   if(oversampler)oversampler->reset();engine.reset();delay={};write=0;eqClock=0;eq=p.eq;
-  tracker.reset();fm.reset();lastPitch={};previousFM={};tracking=false;
+  tracker.reset();fm.reset();khan.reset(p);lastPitch={};previousFM={};tracking=false;
   for(auto& ch:filters)for(int b=0;b<4;++b){ch[b].reset();ch[b].c=Biquad::coefficients(b,eq[b],fs);}
   characterDb=characterTone();for(auto& ch:characterFilters)for(int b=0;b<2;++b){ch[b].reset();ch[b].c=Biquad::coefficients(b==0?0:3,characterDb[size_t(b)],fs);}
   inGain=gain(p.input);outGain=gain(p.output);blend=p.blend/100.;bypass=p.bypass?1:0;inputPeak=outputPeak=0;
@@ -45,6 +47,7 @@ public:
  double fmGate() const noexcept {return fm.gate();}
  bool fmEnabled() const noexcept {return p.fmAmount>0&&p.fmDepth>0;}
  std::array<double,2> characterTone() const noexcept {
+  if(p.khan)return {};
   const auto mode=size_t(std::clamp(p.mode,0,2));const double amount=std::clamp(p.drive/100.,0.,1.);
   return {std::array{2.,1.5,.75}[mode]*amount,std::array{-10.,-8.,-6.}[mode]*amount};
  }
@@ -76,7 +79,12 @@ public:
      const auto addition=fm.sample(interpolated);for(int c=0;c<channels;++c)frame[c]+=addition[size_t(c)];
     }
     if(i%size_t(quality)==size_t(quality-1))previousFM=control;
-    engine.sample(frame,channels);for(int c=0;c<channels;++c)up.setSample(size_t(c),i,float(frame[c]));}
+    if(khan.active(p)){
+     double classic[2]{frame[0],frame[1]};
+     if(!khan.solo(p))engine.sample(classic,channels);
+     khan.sample(frame,classic,channels,p);
+    }else engine.sample(frame,channels);
+    for(int c=0;c<channels;++c)up.setSample(size_t(c),i,float(frame[c]));}
    oversampler->processSamplesDown(block);
    const auto toneTarget=characterTone();
    for(int i=0;i<n;++i){
