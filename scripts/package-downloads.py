@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Create real local Mac/source downloads and a checksum-gated site manifest.
+"""Create local development Mac/source downloads and a checksum-gated site manifest.
 
+The local Mac archive uses ad-hoc signatures. Do not distribute as notarized.
 Run after build + validation. JUCE source is included at its pinned revision.
 Does not publish anything or package private recordings/references/backups.
 """
@@ -41,7 +42,7 @@ with zipfile.ZipFile(source_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as 
             archive.write(path, f"{prefix}/{path.relative_to(root)}")
     for path in sorted((root / "Artwork/Animation/v2").glob("*.png")):
         archive.write(path, f"{prefix}/{path.relative_to(root)}")
-    for name in ["frame-background-v030.png", "lattice-strip-v2.png"]:
+    for name in ["frame-background-v030.png", "lattice-strip-v2.png", "khan-frame.png", "khan-valve.png"]:
         path = root / "Artwork/AI" / name
         archive.write(path, f"{prefix}/{path.relative_to(root)}")
     for name in ["provenance.json"]:
@@ -82,7 +83,11 @@ for format_, bundle in [("AU", "MEGATUBULAS.component"), ("VST3", "MEGATUBULAS.v
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(stage / bundle)], check=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(stage / bundle)], check=True)
 shutil.copy2(root / "LICENSE", stage / "LICENSE.txt")
-shutil.copy2(root / "packaging/mac/INSTALL.txt", stage / "INSTALL.txt")
+local_install = (root / "packaging/mac/INSTALL.txt").read_text().replace(
+    "All three bundles are signed with Developer ID and notarized by Apple.",
+    "Local development build. Ad-hoc signatures only, without Apple notarization.")
+(stage / "INSTALL.txt").write_text(local_install.replace("See LICENSE and", "See LICENSE.txt and"))
+shutil.copy2(root / "Marketing/site/assets/khan/panel.png", stage / "Controls.png")
 shutil.copy2(root / "packaging/mac/Install plugins.command", stage / "Install plugins.command")
 shutil.copy2(root / "packaging/SOURCE.txt", stage / "SOURCE.txt")
 (stage / "Install plugins.command").chmod(0o755)

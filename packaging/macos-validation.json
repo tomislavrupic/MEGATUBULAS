@@ -1,0 +1,17 @@
+{
+  "version": "0.4.0",
+  "platform": "macOS-arm64",
+  "minimumDeploymentTarget": "12.0",
+  "sha256": "bc80f5629f6ec75b839546558039df99a412e7ca47e7bdf4517b19a0bb530fb7",
+  "testsPassed": true,
+  "suites": 9,
+  "pluginval": "VST3 strictness 5",
+  "audioUnit": "Process-local registration, 8 stereo preset renders, 29 parameters",
+  "signing": "Developer ID Application",
+  "notarization": "Accepted",
+  "stapledAndVerified": [
+    "AU",
+    "VST3",
+    "Standalone"
+  ]
+}

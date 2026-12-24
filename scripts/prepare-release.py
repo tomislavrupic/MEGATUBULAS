@@ -24,6 +24,15 @@ for platform, item in manifest["downloads"].items():
     package = site / "downloads" / name
     if package.stat().st_size != item["bytes"] or hashlib.sha256(package.read_bytes()).hexdigest() != item["sha256"]:
         raise SystemExit(f"Package verification failed: {platform}")
+    if platform in ("mac", "windows"):
+        proof = "macos" if platform == "mac" else platform
+        evidence = json.loads((root / "packaging" / f"{proof}-validation.json").read_text())
+        if (evidence.get("version") != version or evidence.get("sha256") != item["sha256"]
+                or evidence.get("testsPassed") is not True):
+            raise SystemExit(f"Validation does not match {platform} archive")
+        if platform == "mac" and (evidence.get("notarization") != "Accepted"
+                or set(evidence.get("stapledAndVerified", [])) != {"AU", "VST3", "Standalone"}):
+            raise SystemExit("Expected notarized and stapled Mac bundles")
     item["url"] = base + name
     pattern = rf'<a\b[^>]*data-download="{platform}"[^>]*>.*?</a>'
     def update(match):
@@ -36,7 +45,7 @@ for platform, item in manifest["downloads"].items():
     html, count = re.subn(pattern, update, html, flags=re.S)
     if count != 1:
         raise SystemExit(f"Expected one {platform} download link")
-    info = f"v{version} · {item['bytes']/1048576:.1f} MB · ZIP"
+    info = f"v{version} · {item['bytes']/1000000:.1f} MB · ZIP"
     html = re.sub(rf'(<p[^>]*id="{platform}-file-info"[^>]*>).*?(</p>)', lambda m: m[1]+info+m[2], html, flags=re.S)
 if manifest["downloads"]["windows"]["status"] == "ready":
     html = html.replace('class="release-state pending" id="windows-state">BUILD PENDING', 'class="release-state" id="windows-state">AVAILABLE')

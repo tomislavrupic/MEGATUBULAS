@@ -1,37 +1,33 @@
-MEGATUBULAS 0.3.0 — Pixel Records
-Apple Silicon (arm64), macOS 12 or later. AU + VST3 + standalone.
+MEGATUBULAS 0.4.0  /  Gain-ghis Khan
+Pixel Records   •   Apple Silicon   •   macOS 12 or later
+Audio Unit, VST3 and standalone app
 
-Close your DAW before installing.
+All three bundles are signed with Developer ID and notarized by Apple.
 
-EASY OPTION
-Double-click “Install plugins.command”. It installs only for your user and
-keeps a timestamped backup of existing MEGATUBULAS bundles. No admin needed.
-Review the script in a text editor first if you prefer.
+INSTALL
 
-MANUAL OPTION
-In Finder, choose Go > Go to Folder and paste:
-  ~/Library/Audio/Plug-Ins/Components
-Copy MEGATUBULAS.component here. Create the folder if it is missing.
+Close your DAW. If you already have MEGATUBULAS, move the old bundles to
+a backup folder outside your plug-in folders before replacing them. Keep
+only one copy of each format.
 
-Then open:
-  ~/Library/Audio/Plug-Ins/VST3
-Copy the entire MEGATUBULAS.vst3 bundle here (a Pixel Records subfolder is OK).
+Choose Go > Go to Folder in Finder and paste the relevant path below.
+Create missing folders if needed. Copy each complete bundle.
 
-Restart/rescan your DAW and look under Pixel Records. Check v0.3.0 in the
-editor footer. macOS does not use the Windows VST3 build, or vice versa.
+  MEGATUBULAS.component   →   ~/Library/Audio/Plug-Ins/Components/
+  MEGATUBULAS.vst3        →   ~/Library/Audio/Plug-Ins/VST3/
 
-The standalone app is optional. Move it to your Applications folder to use
-outside a DAW; it may request microphone permission for audio input.
+Reopen your DAW, rescan, and look under Pixel Records for MEGATUBULAS.
+For standalone use, move MEGATUBULAS.app to Applications. Allow audio
+input when prompted if you want to process your interface or microphone.
 
-This is an ad-hoc-signed development build, not notarized. macOS may block
-downloaded software until you approve it under System Settings > Privacy &
-Security. Do that only if you trust the download. The installer does not
-disable Gatekeeper or change quarantine attributes.
+TRY IT
 
-Intel Macs are not supported by this package. The binary has a macOS 12
-minimum deployment target; it has been exercised on the developer's current
-Apple Silicon Mac, not every older macOS version or every DAW.
+Start with low monitoring levels. There is no output limiter.
+Select GAIN-GHIS KHAN or try the Khan / Silk Road preset. Drive and Tone
+shape the pedal. Toggle 12AX7 PAIR ON to compare against PEDAL ONLY.
+Heat pushes the valves. Beyond adds an extra layer of even harmonics.
+Use MATCH 2s while playing for a level comparison. RETURN TO CLASSIC
+restores the original signal path. See Controls.png for the layout.
 
-No hidden output limiter. Watch your levels; use Match for comparisons.
-
-AGPL-3.0-only. See LICENSE.txt and SOURCE.txt for corresponding source.
+Intel Macs are unsupported. The minimum deployment target is macOS 12.
+See LICENSE and SOURCE.txt for the AGPL-3.0-only terms and source files.

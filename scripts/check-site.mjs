@@ -13,7 +13,7 @@ assert.equal(new Set(ids).size, ids.length, 'Unique HTML ids');
 assert(!/<iframe\b/i.test(html), 'Page uses full viewport, not an iframe');
 assert(!/KITKAT_2026|KITKAT Recordings|\/Users\/thecore/.test(html), 'No private media or local paths in page');
 let links = 0;
-for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+for (const match of html.matchAll(/\b(?:href|src|poster)="([^"]+)"/g)) {
   const url = match[1];
   if (/^(https?:|mailto:|data:)/.test(url)) continue;
   if (url.startsWith('#')) {
@@ -27,7 +27,31 @@ for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
 }
 const syntax = spawnSync(process.execPath, ['--check', path.join(site, 'app.js')], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, syntax.stderr);
+const khanSyntax = spawnSync(process.execPath, ['--check', path.join(site, 'khan.js')], {encoding:'utf8'});
+assert.equal(khanSyntax.status, 0, khanSyntax.stderr);
+const khan = path.join(site, 'assets/khan');
+const film = fs.readFileSync(path.join(khan, 'MEGATUBELAS-Gain-ghis-Khan.mp4'));
+assert.equal(film.toString('ascii', 4, 8), 'ftyp');
+assert(film.indexOf('moov') > 0 && film.indexOf('moov') < film.indexOf('mdat'), 'Fast start film');
+assert.equal((fs.readFileSync(path.join(khan, 'demo.vtt'), 'utf8').match(/-->/g) ?? []).length, 9);
+for (const name of ['panel.png', 'classic.png']) {
+  const panel = fs.readFileSync(path.join(khan, name));
+  assert.equal(panel.readUInt32BE(16), 1320);
+  assert.equal(panel.readUInt32BE(20), 880);
+}
+const clips = ['guitar-dry', 'guitar-diodes', 'guitar-valves', 'guitar-beyond', 'bass-dry', 'bass-valves'];
+for (const name of clips) {
+  const buffer = fs.readFileSync(path.join(khan, name + '.wav'));
+  assert.equal(buffer.toString('ascii',0,4), 'RIFF');
+  assert.equal(buffer.readUInt32LE(24), 48000);
+  assert.equal(buffer.readUInt16LE(22), 2);
+  assert.equal(buffer.readUInt16LE(34), 24);
+  const bytes = buffer.readUInt32LE(buffer.indexOf('data')+4);
+  assert.equal(bytes / 6, name.startsWith('guitar') ? 86400 : 110400, name+' is aligned');
+}
 const manifest = JSON.parse(fs.readFileSync(path.join(site, 'downloads.json')));
+const version = fs.readFileSync(path.join(root, 'CMakeLists.txt'), 'utf8').match(/project\(MEGATUBULAS VERSION ([0-9.]+)/)[1];
+assert.equal(manifest.version, version);
 let packages = 0;
 for (const platform of ['mac', 'windows', 'source']) {
   const item = manifest.downloads[platform];
@@ -62,4 +86,4 @@ for (const name of demos) {
   assert.equal(buffer.toString('ascii', 0, 4), 'RIFF', 'Demo is a WAV');
   assert(buffer.length > 100000, 'Demo contains actual audio');
 }
-console.log(`PASS: ${links} local references, ${packages} checked download packages, ${demos.length} original audio demos, JavaScript syntax, anchors and pending-platform safeguards.`);
+console.log(`PASS: ${links} local references, ${packages} checked download packages, ${demos.length} Classic demos, ${clips.length} Khan clips, film, captions, both panel images, JavaScript syntax, anchors and pending-platform safeguards.`);

@@ -16,6 +16,6 @@ install_plugin() {
 }
 install_plugin MEGATUBULAS.component "$HOME/Library/Audio/Plug-Ins/Components/MEGATUBULAS.component"
 install_plugin MEGATUBULAS.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/Pixel Records/MEGATUBULAS.vst3"
-echo "Installed. Restart and rescan your DAW. Look for Pixel Records / MEGATUBULAS v0.2.1."
+echo "Installed. Restart and rescan your DAW. Look for Pixel Records / MEGATUBULAS v0.4.0."
 echo "Existing copies were backed up, if present. Press Return to close."
 read -r answer

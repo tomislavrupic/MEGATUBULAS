@@ -1,18 +1,28 @@
 # MEGATUBULAS · Pixel Records
 
-*Size is a matter of perspective. Drive isn’t.*
+## MEGATUBELAS · Gain-ghis Khan (v0.4.0)
 
-Experimental original stateful saturation effect. Three causal saturating stages retain envelope/bias histories; a signal-conditioned selector explores eight bounded voices per character. It does not model biology or quantum consciousness. Imported entropy provenance is not an audio-quality claim.
+Two laughing Khans, a diode overdrive and two 12AX7 stages. **MEGATUBELAS** is the new faceplate. Search for **Pixel Records / MEGATUBULAS** in your DAW. Older sessions open in Classic with their original parameter IDs and factory program numbers.
 
-The project directory retains its original MICROTUBULAS name for asset lineage. The plugin, bundles and UI are now MEGATUBULAS. Parameter IDs, the schema-1 `MICROTUBULAS` state root, and the AU/VST3 manufacturer/plugin codes remain unchanged. Version 0.2.1 intentionally strengthens Memory/Coupling: saved sessions load the same parameter values but their sound changes with the revised engine. The installer backs up the previous binary.
+[Watch the 20-second demo and switch between matched takes](https://tomislavrupic.github.io/MEGATUBULAS/) · [Get 0.4.0 and its source](https://github.com/tomislavrupic/MEGATUBULAS/releases/tag/v0.4.0) · [Circuit notes and tests](docs/KHAN.md)
 
-## Harmonic FM experiment (v0.3.0)
+Select **Gain-ghis Khan** above the character menu, or choose **Khan / Silk Road** from **Starting Points**. Turn off the 12AX7 pair to hear the diodes alone. Bring the valves back in and increase **Heat** to drive them harder. **Beyond** blends in even harmonics from a second signal path. **Jade Boost** and **Horde** are the other two new starting points. **Return to Classic** restores the original path.
 
-Version 0.3 adds an optional pitch-following FM voice before saturation. Memory sits in the left lattice, Drive in the centre, and FM Amount in the right. The small 1x/2x/3x harmonic ratio picker sits beside FM; Depth is in Advanced and defaults to 66%; the main interface shows tracking status and detected frequency. It targets single bass notes from 25–400 Hz, with continuous bends and a measured acquisition delay. Amount or Depth zero silences the entire layer. Existing presets and older sessions start with FM off. Version 0.3.0 is the experimental FM release; v0.2.1 is retained as the previous release archive. See [FM validation](docs/HARMONIC_FM_VALIDATION.md).
+Use 4× or 8× for tracking. The new 16× option is CPU intensive. A change of oversampling takes effect when the host prepares the plugin again. Watch your levels, as there is no output limiter.
+
+## Classic
+
+Three coupled saturation stages remember the signal envelope and bias. The selector offers eight variations per character. The desktop plugin retains its parameter identifiers, the original state root and its AU and VST3 codes. Version 0.2.1 changed how Memory and Coupling respond, so sessions from before 0.2.1 can sound different.
+
+### Harmonic FM
+
+Version 0.3.0 introduced a pitch-following FM voice before saturation. It follows single bass notes from 25 to 400 Hz. Bends track continuously, with some delay while the pitch detector locks. In Classic, the ratio picker sits beside FM Amount. Depth is in Advanced and defaults to 66%. Either Amount or Depth at zero silences the layer. See [FM validation](docs/HARMONIC_FM_VALIDATION.md).
 
 ## Local build
 
-C++20, CMake ≥3.24, JUCE **8.0.14**, pinned commit `2cdfca8feb300fb424002ba2c2751569e5bacb64`. This Mac build used Xcode 27 / Apple Clang 21, arm64. New project is isolated from Titty Tweeter; no source was copied from that processor. JUCE was consumed as a package dependency from its existing local cache during development.
+From the source ZIP, follow `OFFLINE-BUILD.md` and skip bootstrap. The pinned JUCE sources are already included. The commands below start from a Git clone. Install Python 3 for the complete test suite.
+
+C++20, CMake ≥3.24, JUCE **8.0.14**, pinned commit `2cdfca8feb300fb424002ba2c2751569e5bacb64`.
 
 ```sh
 ./scripts/bootstrap.sh
@@ -33,13 +43,15 @@ Outputs: `build/Megatubulas_artefacts/Release/{AU,VST3,Standalone}`. On Windows,
 git clone --depth 1 --branch 8.0.14 https://github.com/juce-framework/JUCE.git third_party/JUCE
 git -C third_party/JUCE rev-parse HEAD # must match the pinned revision above
 cmake -S . -B build-win -A x64
-cmake --build build-win --config Release --target Megatubulas_VST3 Megatubulas_Standalone MicroTests MicroIntegration MicroFMTests MegaRender
+cmake --build build-win --config Release --target Megatubulas_VST3 Megatubulas_Standalone MicroTests MicroIntegration MicroFMTests MegaRender KhanTriodeTests KhanPedalTests KhanResponse KhanTransient
 ctest --test-dir build-win -C Release --output-on-failure
 ```
 
-Download v0.3 Mac AU/VST3/standalone, Windows x64 VST3/standalone and full corresponding source from [the landing page](https://tomislavrupic.github.io/MEGATUBULAS/) or [release v0.3.0](https://github.com/tomislavrupic/MEGATUBULAS/releases/tag/v0.3.0). Current release evidence is in [FM validation](docs/HARMONIC_FM_VALIDATION.md); the previous v0.2.1 CI result is retained with that release. Windows binaries are unsigned. Intel Mac / universal binaries are unverified.
+## Installation
 
-## Install on macOS
+The Apple Silicon download includes AU, VST3 and standalone for macOS 12 or later. Each is Developer ID signed and Apple notarized with a stapled ticket. See the [Mac instructions](packaging/mac/INSTALL.txt). Windows x64 includes the VST3 and standalone. The Windows build is unsigned. See the [Windows instructions](packaging/windows/INSTALL.txt). Close your DAW and back up older copies before installing.
+
+### Install a local development build on macOS
 
 ```sh
 ./scripts/install-mac.sh
@@ -54,7 +66,7 @@ Standalone is an audition application and may request microphone/input permissio
 
 Three asymmetrical saturating stages generate harmonics from the signal. Candidate emphasis now softens upper frequencies instead of pre-boosting them. Before the user EQ, Drive introduces a gentle 100 Hz body shelf and a 5 kHz top-end shelf: Warm reaches +2 / −10 dB, Tense +1.5 / −8 dB, Open +0.75 / −6 dB at maximum Drive. Both shelves are neutral at Drive zero and smoothly re-derived under automation. This is explicit tonal voicing, not a limiter. The four EQ knobs and clean Blend remain available for brighter or more transparent settings.
 
-## Controls
+## Classic controls
 
 - **Drive:** amount of saturation. Zero is linear apart from deliberate EQ/conditioning and the resampling filters. Version 0.2.0 uses exponential stage drive with partial gain compensation, so quiet input also develops harmonics at higher settings. Drive adds input-dependent gain: use Match or Output for level comparisons.
 - **Memory:** version 0.2.1 adds a fast 3 ms envelope attack, 12 ms–2.4 s nominal release (logarithmic), and increasing sag depth. Low values recover quickly; high values let a loud note reshape quieter notes that follow, then bloom back as the histories discharge. Higher values also increase bias memory.
@@ -65,7 +77,7 @@ Three asymmetrical saturating stages generate harmonics from the signal. Candida
 - **Warm / Tense / Open:** original curvature/asymmetry/coupling mappings, documented in `docs/DSP_DESIGN.md`.
 - **Variation:** 0 is deterministic base voicing. Above zero, constrained choices use the selected entropy source. **Freeze** locks the selected voice vector, while audio-dependent memory keeps evolving. **Explore** requests a fresh decision at the next control tick; it respects Freeze.
 - **Match:** two seconds of linked dry/wet RMS, then holds a correction limited to ±12 dB, applied smoothly. Silent measurements leave the previous correction unchanged. It is RMS matching, not perceptual LUFS matching. The held offset is saved in session state.
-- **4× / 8×:** pending until the host calls prepare again. Stop playback and reopen/reprepare the plugin after changing quality. The callback never reallocates resources or notifies host latency changes.
+- **4× / 8× / 16×:** pending until the host calls prepare again. Stop playback and reopen/reprepare the plugin after changing quality. The callback never reallocates resources or notifies host latency changes.
 - **Reset:** clears histories/control clock/entropy position to the saved starting position, preserving configuration and held match compensation. Bypass fades to the latency-aligned input-trimmed dry path over 20 ms.
 - Advanced panel: input trim, wet level, pre-saturation voicing, seed, entropy import, reduced motion, memory/coupling ablation.
 
@@ -97,10 +109,8 @@ No QRNG service adapter or credentials are included. Seeded mode is a PRNG, neve
 
 ## Licensing
 
-Project source: AGPL-3.0-only, following the open-source route chosen for the Pixel Records plugin work. JUCE modules are used under their AGPLv3 option; see `LICENSE` and JUCE's `LICENSE.md` for bundled third-party notices. Binary redistribution includes the full corresponding-source ZIP and required notices alongside the platform downloads. Public release and GitHub Pages publication were authorized on 2026-10-07.
+Project source: AGPL-3.0-only, following the open-source route chosen for the Pixel Records plugin work. JUCE modules are used under their AGPLv3 option; see `LICENSE` and JUCE's `LICENSE.md` for bundled third-party notices. Binary redistribution includes the full corresponding-source ZIP and required notices alongside the platform downloads.
 
-## Notarized Mac plugin release — 27 October 2026
+## Earlier releases
 
-AU/VST3 download: https://github.com/tomislavrupic/MEGATUBULAS/releases/download/notarized-2026-10-27/MEGATUBULAS-0.3.0-macOS-arm64-Notarized-2026-10-27.zip
-
-This release contains the signed, Apple-notarized plugin bundles with stapled tickets. Standalone apps are not part of this Mac plugin ZIP. Save your session, back up previous copies, install whole bundles and restart/rescan your DAW. Existing Windows downloads and artwork remain available.
+[0.3.0 Harmonic FM](https://github.com/tomislavrupic/MEGATUBULAS/releases/tag/v0.3.0) · [0.3.0 notarized Mac bundles](https://github.com/tomislavrupic/MEGATUBULAS/releases/tag/notarized-2026-10-27) · [0.2.1 archive](https://github.com/tomislavrupic/MEGATUBULAS/releases/tag/v0.2.1)
